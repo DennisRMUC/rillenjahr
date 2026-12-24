@@ -77,7 +77,7 @@ const record=()=>`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="103"
 const deckBtn=()=>`<button class="deck" data-a="play" aria-label="Song abspielen oder anhalten">${record()}</button>`;
 const scores=()=>`<div class="score">${S.players.map((p,i)=>`<span class="${i===S.turn?'on':''}">${esc(p.n)}: ${p.line.length}/${S.goal} · ${p.chips} Chips</span>`).join('')}</div>`;
 const card=(id,c='')=>`<div class="card ${c}"><span class="year">${song(id).y}</span><span><b>${esc(song(id).t)}</b><small>${esc(song(id).a)}</small></span></div>`;
-const label=(l,i)=>!l.length?'Hier':i===0?`Vor ${song(l[0]).y}`:i===l.length?`Nach ${song(l[i-1]).y}`:`Zwischen ${song(l[i-1]).y} und ${song(l[i]).y}`;
+const label=(l,i)=>!l.length?'Hier':i===0?`${song(l[0]).y} oder früher`:i===l.length?`${song(l[i-1]).y} oder später`:song(l[i-1]).y===song(l[i]).y?`Genau ${song(l[i]).y}`:`${song(l[i-1]).y} bis ${song(l[i]).y}`;
 
 function render(){
   save();
@@ -87,7 +87,7 @@ function render(){
   ${cfg.names.length<8?'<button data-a="add" style="background:var(--soft)">Mitspieler hinzufügen</button>':''}
   <div class="two"><label class="f">Karten zum Sieg<select id="goal">${[5,7,10].map(g=>`<option ${g===cfg.goal?'selected':''}>${g}</option>`).join('')}</select></label>
   <label class="f">Musik<select id="range">${RANGES.map((r,i)=>`<option value="${i}" ${i===cfg.range?'selected':''}>${r[0]}</option>`).join('')}</select></label></div></section>
-  <details class="panel"><summary>Regeln</summary><ul><li>Jeder startet mit einer Karte und zwei Chips.</li><li>Liegt der Song richtig im Zeitstrahl, bleibt die Karte. Gleiche Jahre zählen auf beiden Seiten.</li><li>Titel und Interpret vor dem Auflösen laut genannt: ein Chip extra, höchstens fünf.</li><li>Ein Chip überspringt einen Song. Drei Chips kaufen eine Karte.</li><li>Einspruch: Für einen Chip legt ein anderer den Song an eine andere Stelle. Liegt nur er richtig, bekommt er die Karte.</li></ul></details>
+  <details class="panel"><summary>Regeln</summary><ul><li>Jeder startet mit einer Karte und zwei Chips.</li><li>Liegt der Song richtig im Zeitstrahl, bleibt die Karte. Bei gleichem Jahr ist die Stelle direkt davor und direkt danach richtig.</li><li>Titel und Interpret vor dem Auflösen laut genannt: ein Chip extra, höchstens fünf.</li><li>Ein Chip überspringt einen Song. Drei Chips kaufen eine Karte.</li><li>Einspruch: Für einen Chip legt ein anderer den Song an eine andere Stelle. Liegt nur er richtig, bekommt er die Karte.</li></ul></details>
   <div class="foot"><button class="main" data-a="start">Spiel starten</button></div><p style="font-size:14px">Braucht Internet: 30-Sekunden-Hörproben von Deezer.</p>`;
   else if(S.ph==='turn'){ const p=cur();
     app.innerHTML=`${scores()}<h2>${esc(p.n)} ist dran</h2>${deckBtn()}<div class="bar"><i></i></div>${m}
@@ -100,7 +100,7 @@ function render(){
   else if(S.ph==='obj') app.innerHTML=`${scores()}<h2>Einspruch von ${esc(S.players[S.ob].n)}</h2><p>Wähle eine andere Stelle.</p>${slots(cur().line,S.pick,S.op)}
     <div class="foot"><button class="main" data-a="objlock" ${S.op==null?'disabled':''}>Einspruch legen</button><button class="ghost" data-a="objno">Doch nicht</button></div>`;
   else if(S.ph==='res'){ const s=song(S.song);
-    app.innerHTML=`${scores()}<h2>${esc(S.text)}</h2><div class="big"><span class="year">${s.y}</span><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div>
+    app.innerHTML=`${scores()}<h2>${esc(S.text)}</h2>${S.chose?`<p>${esc(cur().n)} hat gewählt: <b>${esc(S.chose)}</b></p>`:''}<div class="big"><span class="year">${s.y}</span><b>${esc(s.t)}</b><span>${esc(s.a)}</span></div>
     <div class="row"><button data-a="play">Nochmal hören</button><button data-a="bonus" ${S.bonus||cur().chips>4?'disabled':''}>${S.bonus?'Chip gutgeschrieben':'Titel und Interpret gewusst'}</button></div>${m}
     <div class="line">${cur().line.map(i=>`<div style="margin-bottom:8px">${card(i,i===S.song?'new':'')}</div>`).join('')}</div>
     <div class="foot"><button class="main" data-a="next">${S.win!=null?'Zum Ergebnis':'Weiter'}</button></div>`; }
@@ -139,7 +139,7 @@ function fail(){ if(!S||msg)return; delete urls[S.song]; audio.dataset.id=''; ms
 ['play','pause','ended'].forEach(e=>audio.addEventListener(e,ui)); audio.addEventListener('error',()=>{if(audio.dataset.id)fail()});
 audio.addEventListener('timeupdate',()=>{const b=app.querySelector('.bar i');if(b)b.style.width=100*audio.currentTime/(audio.duration||30)+'%'});
 
-function fresh(){stop();msg='';S.song=draw();S.pick=null;S.ob=null;S.op=null;S.bonus=false;S.ph='turn';ready().catch(()=>{})}
+function fresh(){stop();msg='';S.song=draw();S.pick=null;S.ob=null;S.op=null;S.bonus=false;S.chose='';S.ph='turn';ready().catch(()=>{})}
 const A={
   add(){cfg.names.push('Team '+(cfg.names.length+1))}, del(i){cfg.names.splice(i,1)},
   start(){ const r=RANGES[cfg.range]; const deck=shuffle(ALL.map((_,i)=>i).filter(i=>ALL[i].y>=r[1]&&ALL[i].y<=r[2]));
@@ -152,7 +152,7 @@ const A={
   lock(){S.ph='wait';scrollTo(0,0)}, obj(i){S.ob=i;S.op=null;S.ph='obj';scrollTo(0,0)},
   objno(){S.ob=null;S.op=null;S.ph='wait'},
   objlock(){S.players[S.ob].chips--;A.show()},
-  show(){ const p=cur(),y=song(S.song).y;
+  show(){ const p=cur(),y=song(S.song).y;S.chose=label(p.line,S.pick);
     if(fits(p.line,S.pick,y)){insert(p.line,S.song);S.text='Richtig!'}
     else if(S.ob!=null&&fits(p.line,S.op,y)){insert(S.players[S.ob].line,S.song);S.text=`Karte geht an ${S.players[S.ob].n}`}
     else{S.used.push(S.song);S.text='Leider daneben'}
