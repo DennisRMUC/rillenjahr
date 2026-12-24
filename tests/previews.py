@@ -10,5 +10,5 @@ def f(v):
         q=urllib.request.Request(r['preview'],headers={'Range':'bytes=0-99'});c=urllib.request.urlopen(q,timeout=15).status
         return v,c in(200,206) and 'DE' in r.get('available_countries',['DE'])
     except Exception as e:return v,repr(e)
-with ThreadPoolExecutor(4) as e:R=list(e.map(f,json.load(open(__file__.rsplit('/',1)[0]+'/../src/songs.json'))))
+with ThreadPoolExecutor(8) as e:R=list(e.map(f,json.load(open(__file__.rsplit('/',1)[0]+'/../src/songs.json'))))
 print(len(R),'bad',[(v['a'],v['t'],k) for v,k in R if k is not True])

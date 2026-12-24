@@ -9,6 +9,8 @@ Musik-Zeitstrahl-Spiel fürs Handy: Song hören, Jahr einschätzen, in den eigen
 
 Nach Änderungen in `src`: `python3 build.py`
 
-Tests (Playwright nötig): `node tests/game.js`, `node tests/offline.js`. `python3 tests/previews.py` prüft, ob alle Hörproben in Deutschland abrufbar sind.
+Neue Songs: Liste im Format `Jahr|Interpret|Titel` anlegen, dann `python3 tools/find_songs.py liste.txt --add`. Nur anhängen, nie umsortieren: Spielstände merken sich die Position.
+
+Tests (Playwright nötig): `node tests/game.js`, `node tests/offline.js`, `node tests/same-year.js`. `python3 tests/previews.py` prüft, ob alle Hörproben in Deutschland abrufbar sind.
 
 Die Jahreszahlen meinen die Erstveröffentlichung und sind nicht einzeln nachgeprüft.
